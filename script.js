@@ -54,6 +54,56 @@ siteNav.querySelectorAll("a").forEach((link) => {
   });
 });
 
+const navigationTargets = [...siteNav.querySelectorAll('a[href^="#"]')]
+  .map((link) => ({
+    link,
+    target: document.querySelector(link.getAttribute("href")),
+  }))
+  .filter(({ target }) => target)
+  .sort((first, second) => {
+    const position = first.target.compareDocumentPosition(second.target);
+    return position & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+  });
+const siteHeader = document.querySelector(".site-header");
+let navigationUpdatePending = false;
+
+function updateActiveNavigation() {
+  const marker = siteHeader.getBoundingClientRect().height + 160;
+  let activeLink = null;
+
+  navigationTargets.forEach(({ link, target }) => {
+    if (target.getBoundingClientRect().top <= marker) activeLink = link;
+  });
+
+  if (
+    window.scrollY + window.innerHeight >=
+    document.documentElement.scrollHeight - 2
+  ) {
+    activeLink = navigationTargets[navigationTargets.length - 1]?.link ?? activeLink;
+  }
+
+  navigationTargets.forEach(({ link }) => {
+    if (link === activeLink) {
+      link.setAttribute("aria-current", "location");
+    } else {
+      link.removeAttribute("aria-current");
+    }
+  });
+}
+
+function scheduleNavigationUpdate() {
+  if (navigationUpdatePending) return;
+  navigationUpdatePending = true;
+  window.requestAnimationFrame(() => {
+    navigationUpdatePending = false;
+    updateActiveNavigation();
+  });
+}
+
+window.addEventListener("scroll", scheduleNavigationUpdate, { passive: true });
+window.addEventListener("resize", scheduleNavigationUpdate);
+updateActiveNavigation();
+
 const projects = {
   actions: {
     id: "01 — 05",
@@ -205,6 +255,10 @@ if (
   "IntersectionObserver" in window &&
   !window.matchMedia("(prefers-reduced-motion: reduce)").matches
 ) {
+  document.querySelectorAll(".expertise-row.reveal").forEach((row, index) => {
+    row.style.setProperty("--reveal-delay", `${Math.min(index, 4) * 45}ms`);
+  });
+
   const observer = new IntersectionObserver(
     (entries, currentObserver) => {
       entries.forEach((entry) => {
@@ -239,4 +293,30 @@ if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
       );
     });
   });
+
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.querySelectorAll("[data-magnetic]").forEach((button) => {
+      button.addEventListener("pointermove", (event) => {
+        const bounds = button.getBoundingClientRect();
+        const offsetX = (event.clientX - bounds.left - bounds.width / 2) * 0.12;
+        const offsetY = (event.clientY - bounds.top - bounds.height / 2) * 0.12;
+        button.style.setProperty(
+          "--magnet-x",
+          `${Math.max(-5, Math.min(5, offsetX))}px`,
+        );
+        button.style.setProperty(
+          "--magnet-y",
+          `${Math.max(-5, Math.min(5, offsetY))}px`,
+        );
+      });
+      button.addEventListener("pointerleave", () => {
+        button.style.removeProperty("--magnet-x");
+        button.style.removeProperty("--magnet-y");
+      });
+      button.addEventListener("pointercancel", () => {
+        button.style.removeProperty("--magnet-x");
+        button.style.removeProperty("--magnet-y");
+      });
+    });
+  }
 }

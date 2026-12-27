@@ -31,6 +31,7 @@
     <script src="/script.js" defer></script>
   </head>
   <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
     <svg
       class="icon-library"
       aria-hidden="true"
@@ -129,7 +130,7 @@
       </button>
     </header>
 
-    <main>
+    <main id="main-content" tabindex="-1">
       <section class="hero page-wrap" aria-labelledby="hero-title">
         <div class="hero-copy">
           <div class="availability">
@@ -149,7 +150,7 @@
             simplifying complex engineering workflows.
           </p>
           <div class="hero-actions">
-            <a class="button button-primary" href="#work"
+            <a class="button button-primary" data-magnetic href="#work"
               >Explore my work
               <svg class="icon"><use href="#i-arrow" /></svg></a
             ><a class="button button-quiet" href="#contact"
